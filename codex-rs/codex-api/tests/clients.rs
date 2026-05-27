@@ -10,6 +10,7 @@ use codex_api::AuthError;
 use codex_api::AuthProvider;
 use codex_api::Compression;
 use codex_api::Provider;
+use codex_api::ResponsesApiShim;
 use codex_api::ResponsesApiRequest;
 use codex_api::ResponsesClient;
 use codex_api::ResponsesOptions;
@@ -129,6 +130,7 @@ fn provider(name: &str) -> Provider {
         base_url: "https://example.com/v1".to_string(),
         query_params: None,
         headers: HeaderMap::new(),
+        responses_api_shim: None,
         retry: codex_api::RetryConfig {
             max_attempts: 1,
             base_delay: Duration::from_millis(1),
@@ -138,6 +140,58 @@ fn provider(name: &str) -> Provider {
         },
         stream_idle_timeout: Duration::from_millis(10),
     }
+}
+
+#[tokio::test]
+async fn responses_client_chat_completions_shim_uses_chat_path() -> Result<()> {
+    let state = RecordingState::default();
+    let transport = RecordingTransport::new(state.clone());
+    let mut provider = provider("chat-compatible");
+    provider.responses_api_shim = Some(ResponsesApiShim::ChatCompletions);
+    let client = ResponsesClient::new(transport, provider, Arc::new(NoAuth));
+
+    let request = ResponsesApiRequest {
+        model: "gpt-test".into(),
+        instructions: "Say hi".into(),
+        input: vec![ResponseItem::Message {
+            id: None,
+            role: "user".into(),
+            content: vec![ContentItem::InputText { text: "hi".into() }],
+            phase: None,
+        }],
+        tools: Vec::new(),
+        tool_choice: "auto".into(),
+        parallel_tool_calls: false,
+        reasoning: None,
+        store: false,
+        stream: true,
+        include: Vec::new(),
+        service_tier: None,
+        prompt_cache_key: None,
+        text: None,
+        client_metadata: None,
+    };
+
+    let _stream = client
+        .stream_request(
+            request,
+            ResponsesOptions {
+                compression: Compression::None,
+                ..Default::default()
+            },
+        )
+        .await?;
+
+    let requests = state.take_stream_requests();
+    assert_path_ends_with(&requests, "/chat/completions");
+    let body = match requests[0].body.as_ref() {
+        Some(RequestBody::Json(body)) => body,
+        other => panic!("expected JSON body, got {other:?}"),
+    };
+    assert_eq!(body["messages"][0]["role"], "developer");
+    assert_eq!(body["store"], false);
+    assert_eq!(body["messages"][1]["content"], "hi");
+    Ok(())
 }
 
 #[derive(Clone)]

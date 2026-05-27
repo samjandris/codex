@@ -175,6 +175,7 @@ fn model_provider_from_proto(
             .transpose()?,
         aws: None,
         wire_api,
+        responses_api_shim: None,
         query_params: provider.query_params.map(|map| map.values),
         http_headers: provider.http_headers.map(|map| map.values),
         env_http_headers: provider.env_http_headers.map(|map| map.values),
@@ -202,6 +203,7 @@ fn model_provider_to_proto(
         auth,
         aws: _,
         wire_api,
+        responses_api_shim: _,
         query_params,
         http_headers,
         env_http_headers,
@@ -493,6 +495,7 @@ mod tests {
                 cwd: workspace_dir(),
             }),
             wire_api: WireApi::Responses,
+            responses_api_shim: None,
             query_params: Some(HashMap::from([(
                 "api-version".to_string(),
                 "2026-04-16".to_string(),

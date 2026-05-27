@@ -2070,6 +2070,7 @@ fn websocket_provider_with_connect_timeout(
         auth: None,
         aws: None,
         wire_api: WireApi::Responses,
+        responses_api_shim: None,
         query_params: None,
         http_headers: None,
         env_http_headers: None,

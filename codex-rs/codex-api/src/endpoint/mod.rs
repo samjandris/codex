@@ -1,4 +1,5 @@
 pub(crate) mod compact;
+pub(crate) mod chat_completions_shim;
 pub(crate) mod images;
 pub(crate) mod memories;
 pub(crate) mod models;

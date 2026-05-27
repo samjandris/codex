@@ -7,6 +7,7 @@
 
 use codex_api::Provider as ApiProvider;
 use codex_api::RetryConfig as ApiRetryConfig;
+use codex_api::ResponsesApiShim;
 use codex_api::is_azure_responses_provider;
 use codex_app_server_protocol::AuthMode;
 use codex_protocol::config_types::ModelProviderAuthInfo;
@@ -104,6 +105,11 @@ pub struct ModelProviderInfo {
     /// Which wire protocol this provider expects.
     #[serde(default)]
     pub wire_api: WireApi,
+    /// Optional compatibility adapter for providers that expose Chat Completions
+    /// but not the Responses API. Codex still builds Responses requests
+    /// internally; the adapter translates them at the HTTP boundary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub responses_api_shim: Option<ResponsesApiShim>,
     /// Optional query parameters to append to the base URL.
     pub query_params: Option<HashMap<String, String>>,
     /// Additional HTTP headers to include in requests to this provider where
@@ -147,6 +153,13 @@ pub struct ModelProviderAwsAuthInfo {
 
 impl ModelProviderInfo {
     pub fn validate(&self) -> std::result::Result<(), String> {
+        if self.responses_api_shim.is_some() && self.supports_websockets {
+            return Err(
+                "provider responses_api_shim cannot be combined with supports_websockets"
+                    .to_string(),
+            );
+        }
+
         if self.aws.is_some() {
             if self.supports_websockets {
                 // TODO(celia-oai): Support AWS SigV4 signing for WebSocket
@@ -261,6 +274,7 @@ impl ModelProviderInfo {
             base_url,
             query_params: self.query_params.clone(),
             headers,
+            responses_api_shim: self.responses_api_shim,
             retry,
             stream_idle_timeout: self.stream_idle_timeout(),
         })
@@ -325,6 +339,7 @@ impl ModelProviderInfo {
             auth: None,
             aws: None,
             wire_api: WireApi::Responses,
+            responses_api_shim: None,
             query_params: None,
             http_headers: Some(
                 [("version".to_string(), env!("CARGO_PKG_VERSION").to_string())]
@@ -367,6 +382,7 @@ impl ModelProviderInfo {
                 region: None,
             })),
             wire_api: WireApi::Responses,
+            responses_api_shim: None,
             query_params: None,
             http_headers: Some(HashMap::from([(
                 AMAZON_BEDROCK_MANTLE_CLIENT_AGENT_HEADER.to_string(),
@@ -501,6 +517,7 @@ pub fn create_oss_provider_with_base_url(base_url: &str, wire_api: WireApi) -> M
         auth: None,
         aws: None,
         wire_api,
+        responses_api_shim: None,
         query_params: None,
         http_headers: None,
         env_http_headers: None,

@@ -3,6 +3,7 @@ use crate::common::ResponseStream;
 use crate::common::ResponsesApiRequest;
 use crate::endpoint::session::EndpointSession;
 use crate::error::ApiError;
+use crate::provider::ResponsesApiShim;
 use crate::provider::Provider;
 use crate::requests::Compression;
 use crate::requests::attach_item_ids;
@@ -94,6 +95,19 @@ impl<T: HttpTransport> ResponsesClient<T> {
         headers.extend(build_session_headers(session_id, thread_id));
         if let Some(subagent) = subagent_header(&session_source) {
             insert_header(&mut headers, "x-openai-subagent", &subagent);
+        }
+
+        if matches!(
+            self.session.provider().responses_api_shim,
+            Some(ResponsesApiShim::ChatCompletions)
+        ) {
+            return crate::endpoint::chat_completions_shim::stream_chat_completions_shim(
+                &self.session,
+                request,
+                headers,
+                compression,
+            )
+            .await;
         }
 
         self.stream(body, headers, compression, turn_state).await

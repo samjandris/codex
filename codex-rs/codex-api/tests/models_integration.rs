@@ -34,6 +34,7 @@ fn provider(base_url: &str) -> Provider {
         base_url: base_url.to_string(),
         query_params: None,
         headers: HeaderMap::new(),
+        responses_api_shim: None,
         retry: RetryConfig {
             max_attempts: 1,
             base_delay: std::time::Duration::from_millis(1),

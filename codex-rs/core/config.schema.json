@@ -1480,6 +1480,17 @@
           "minimum": 0.0,
           "type": "integer"
         },
+        "responses_api_shim": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ResponsesApiShim"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional compatibility adapter for providers that expose Chat Completions but not the Responses API. Codex still builds Responses requests internally; the adapter translates them at the HTTP boundary."
+        },
         "requires_openai_auth": {
           "default": false,
           "description": "Does this provider require an OpenAI API Key or ChatGPT login token? If true, user is presented with login screen on first run, and login preference and token/key are stored in auth.json. If false (which is the default), login screen is skipped, and API key (if needed) comes from the \"env_key\" environment variable.",
@@ -4135,6 +4146,13 @@
           "type": "string"
         }
       ]
+    },
+    "ResponsesApiShim": {
+      "description": "Compatibility adapter applied after Codex has built a normal Responses API request but before the provider request is sent.",
+      "enum": [
+        "chat_completions"
+      ],
+      "type": "string"
     },
     "WorkspaceRootsToml": {
       "type": "object"

@@ -4,6 +4,9 @@ use codex_client::RetryOn;
 use codex_client::RetryPolicy;
 use http::Method;
 use http::header::HeaderMap;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
 use std::collections::HashMap;
 use std::time::Duration;
 use url::Url;
@@ -45,8 +48,17 @@ pub struct Provider {
     pub base_url: String,
     pub query_params: Option<HashMap<String, String>>,
     pub headers: HeaderMap,
+    pub responses_api_shim: Option<ResponsesApiShim>,
     pub retry: RetryConfig,
     pub stream_idle_timeout: Duration,
+}
+
+/// Compatibility adapter applied after Codex has built a normal Responses API
+/// request but before the provider request is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ResponsesApiShim {
+    ChatCompletions,
 }
 
 impl Provider {

@@ -122,6 +122,7 @@ mod tests {
             base_url: "https://example.com/v1".to_string(),
             query_params: None,
             headers: HeaderMap::new(),
+            responses_api_shim: None,
             retry: RetryConfig {
                 max_attempts: 1,
                 base_delay: Duration::from_millis(1),
